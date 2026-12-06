@@ -33,6 +33,10 @@
 hard-code مثل `hermes-gpu8k:latest` حذف شدند (اگر تنظیمات خوانده نشود، پنل
 خطا می‌دهد نه اینکه مدلی حدس بزند).
 
+لود مدل جدید با `num_ctx` و `keep_alive` همان پروفایلِ همان مدل انجام می‌شود.
+اندازه‌گیری واقعی: `qwen2.5:1.5b` بدون `num_ctx` با ctx پیش‌فرض ۳۲k روی
+۲۱۷۵ MB و ۲۷٪ GPU می‌نشست؛ با ctx=4096 پروفایل به ۱۳۲۸ MB و ۴۵٪ GPU رسید.
+
 فایل‌ها: `telegram_secretary/supervisor.py` (`loaded_models`, `model_is_loaded`,
 `wait_until_unloaded`, `memory_snapshot`, `format_memory`, `unload_model`,
 `load_model`)، `telegram_secretary/panel.py` (دکمهٔ Unload، اجرای غیرمسدودکننده

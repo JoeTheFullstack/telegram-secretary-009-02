@@ -480,6 +480,19 @@ def unload_model(name: str, timeout: float = 30.0) -> tuple:
                    f". Now: {format_memory(after)}")
 
 
+def _profile_for(model: str) -> dict:
+    """Find the config.py profile that pins this exact model name."""
+    try:
+        from assistant_sandbox import config as agent_config
+        merged = agent_config.load()
+        for profile in (merged.get("models") or {}).values():
+            if _norm_model(profile.get("name", "")) == _norm_model(model):
+                return profile
+    except Exception:
+        pass
+    return {}
+
+
 def load_model(name: str, timeout: float = 180.0) -> tuple:
     """Load a model and confirm it appears in /api/ps. Returns (ok, message)."""
     name = (name or "").strip()
@@ -488,12 +501,16 @@ def load_model(name: str, timeout: float = 180.0) -> tuple:
     ok, msg = ping_ollama()
     if not ok:
         return False, msg
-    keep_alive = "5m"
-    try:
-        from assistant_sandbox import config as agent_config
-        keep_alive = agent_config.resolve("assistant").get("keep_alive") or keep_alive
-    except Exception:
-        pass
+    # Use the profile that belongs to THIS model: a too-large num_ctx pushes
+    # weights onto the CPU and makes every answer slow.
+    profile = _profile_for(name)
+    keep_alive = profile.get("keep_alive") or "5m"
+    options = {"num_predict": 1}
+    if profile.get("num_ctx"):
+        try:
+            options["num_ctx"] = int(profile["num_ctx"])
+        except (TypeError, ValueError):
+            pass
     import json as _json
     import urllib.request
     started = time.time()
@@ -503,7 +520,7 @@ def load_model(name: str, timeout: float = 180.0) -> tuple:
             "messages": [{"role": "user", "content": "سلام"}],
             "stream": False,
             "keep_alive": keep_alive,
-            "options": {"num_predict": 1},
+            "options": options,
         }).encode("utf-8")
         request = urllib.request.Request(OLLAMA_HOST + "/api/chat", data=payload,
                                          headers={"Content-Type": "application/json"})
