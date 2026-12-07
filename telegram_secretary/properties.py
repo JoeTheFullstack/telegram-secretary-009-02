@@ -179,7 +179,7 @@ def search_properties(query: str = "", property_type: str = "", area: str = "",
                       min_size: float = 0, max_size: float = 0,
                       require_parking: bool = False, min_year: int = 0,
                       include_address: bool = False, city: str = "",
-                      min_rooms: int = 0) -> str:
+                      min_rooms: int = 0, rooms: int = 0, sort: str = "") -> str:
     """Search the property catalogue and return matching listings.
 
     Args:
@@ -199,6 +199,8 @@ def search_properties(query: str = "", property_type: str = "", area: str = "",
             should not receive a street address before the manager approves.
         city: City name, e.g. "رشت". Empty means any.
         min_rooms: Minimum total rooms (اتاق), independent of bedrooms.
+        rooms: EXACT number of total rooms ("۲ اتاقه" = rooms of exactly 2).
+        sort: "price_desc" / "price_asc" / "size_desc" / "size_asc", or "".
     """
     try:
         rows = _load()
@@ -220,6 +222,10 @@ def search_properties(query: str = "", property_type: str = "", area: str = "",
         want_rooms = int(min_rooms or 0)
     except (TypeError, ValueError):
         want_rooms = 0
+    try:
+        exact_rooms = int(rooms or 0)
+    except (TypeError, ValueError):
+        exact_rooms = 0
     try:
         cap = float(max_price or 0)
     except (TypeError, ValueError):
@@ -259,8 +265,14 @@ def search_properties(query: str = "", property_type: str = "", area: str = "",
             if beds is None or beds < want_bed:
                 continue
         if want_rooms:
-            rooms = _number(item.get("rooms", ""))
-            if rooms is None or rooms < want_rooms:
+            rooms_value = _number(item.get("rooms", ""))
+            if rooms_value is None or rooms_value < want_rooms:
+                continue
+        if exact_rooms:
+            # "۲ اتاقه" must mean exactly two rooms, and a unit whose rooms cell
+            # is empty must never match. Bedrooms are a different column.
+            rooms_value = _number(item.get("rooms", ""))
+            if rooms_value is None or rooms_value != exact_rooms:
                 continue
         if cap:
             price = _number(item.get("price", ""))
@@ -281,6 +293,18 @@ def search_properties(query: str = "", property_type: str = "", area: str = "",
             if year is None or year < year_min:
                 continue
         matches.append(item)
+
+    if sort and matches:
+        field, reverse = {
+            "price_desc": ("price", True), "price_asc": ("price", False),
+            "size_desc": ("size", True), "size_asc": ("size", False),
+        }.get(sort, ("", False))
+        if field:
+            def _sort_key(item):
+                value = _number(item.get(field, ""))
+                return float("-inf") if value is None else value
+
+            matches.sort(key=_sort_key, reverse=reverse)
 
     if not matches:
         return _no_match_message(rows)
@@ -375,16 +399,21 @@ def parse_natural(text: str) -> dict:
                 filters["min_bedrooms"] = n
                 break
 
-    # total rooms: "۲ اتاق" / "3 rooms" (kept separate from bedrooms)
-    m = re.search(r"(\d+)\s*(?:اتاق|room)", norm)
+    # total rooms ("اتاق"), never confused with bedrooms ("خواب").
+    # "۲ اتاقه" means exactly 2 rooms; "حداقل ۲ اتاق" means at least 2.
+    m = re.search(r"(?:حداقل|دست‌کم|بالای|بیشتر از|from)\s*(\d+)\s*اتاق(?!\s*خواب)", norm)
     if m:
         filters["min_rooms"] = int(m.group(1))
     else:
-        words = {"یک": 1, "دو": 2, "سه": 3, "چهار": 4}
-        for w, n in words.items():
-            if re.search(w + r"\s*اتاق", raw):
-                filters["min_rooms"] = n
-                break
+        m = re.search(r"(\d+)\s*اتاق(?!\s*خواب)", norm)
+        if m:
+            filters["rooms"] = int(m.group(1))
+        else:
+            words = {"یک": 1, "دو": 2, "سه": 3, "چهار": 4}
+            for w, n in words.items():
+                if re.search(w + r"\s*اتاق(?!\s*خواب)", raw):
+                    filters["rooms"] = n
+                    break
 
     # floor area: "بالای ۱۰۰ متر" / "زیر ۸۰ متراژ" / "over 120 sqm"
     m = re.search(r"(?:بالای|بیشتر از|حداقل|از)\s*([\d.]+)\s*"
@@ -439,6 +468,22 @@ def parse_natural(text: str) -> dict:
     for district in areas:
         if district and district in raw:
             filters["area"] = district
+            break
+
+    # superlatives: "گران‌ترین واحد" means one best row, not the whole catalogue.
+    super_patterns = (
+        (r"گران‌?ترین|گران ترین|بیشترین قیمت|most expensive|highest price", "price_desc"),
+        (r"ارزان‌?ترین|کم‌ترین قیمت|cheapest|lowest price", "price_asc"),
+        (r"بزرگ‌?ترین|بزرگ ترین|most spacious|biggest", "size_desc"),
+        (r"کوچک‌?ترین|کوچک ترین|smallest", "size_asc"),
+    )
+    for pattern, name in super_patterns:
+        if re.search(pattern, lowered):
+            filters["sort"] = name
+            # A list request ("لیست همه") keeps several rows; a plain
+            # superlative question wants the single answer.
+            if not re.search(r"لیست|فهرست|همه|\ball\b|\blist\b", lowered):
+                filters["limit"] = 1
             break
 
     return filters

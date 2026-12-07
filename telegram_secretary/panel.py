@@ -68,12 +68,13 @@ class Panel:
         self._busy = False
 
         root.title("Telegram Secretary - Control Panel")
-        root.geometry("720x620+40+40")
-        root.minsize(640, 520)
+        root.geometry("720x700+40+40")
+        root.minsize(660, 600)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self._build()
         self._load_config()
+        self._refresh_models_label()
         self._start_log_tail()
         self._after(500, self._refresh_state)
 
@@ -111,9 +112,16 @@ class Panel:
         self.stop_btn = ttk.Button(buttons, text="Stop", command=self.on_stop, width=14)
         self.stop_btn.pack(side="left", padx=(0, 8))
         self.check_btn = ttk.Button(buttons, text="Test model", command=self.on_check, width=14)
-        self.check_btn.pack(side="left", padx=(0, 8))
-        self.unload_btn = ttk.Button(buttons, text="Unload model", command=self.on_unload, width=14)
-        self.unload_btn.pack(side="left")
+        self.check_btn.pack(side="left")
+
+        # Unloading is a separate action: it frees RAM/VRAM but does NOT touch
+        # the bot process, so it gets its own clearly-labelled row.
+        memory_row = ttk.LabelFrame(self.root, text="Model memory (works with the bot stopped or running)")
+        memory_row.pack(fill="x", **pad)
+        self.unload_btn = ttk.Button(memory_row, text="Unload model", command=self.on_unload, width=16)
+        self.unload_btn.pack(side="left", padx=(10, 12), pady=8)
+        self.models_var = tk.StringVar(value="…")
+        ttk.Label(memory_row, textvariable=self.models_var, foreground="#3a3a3a").pack(side="left")
 
         settings = ttk.LabelFrame(self.root, text="Settings")
         settings.pack(fill="x", **pad)
@@ -297,6 +305,25 @@ class Panel:
         for line in str(message).splitlines():
             self._append_log(prefix + line)
 
+    def _refresh_models_label(self):
+        """Show which models are resident right now (one cheap /api/ps call)."""
+        if not hasattr(self, "models_var"):
+            return
+        try:
+            ok, models = supervisor.loaded_models()
+        except Exception as exc:
+            self.models_var.set(f"وضعیت Ollama خوانده نشد: {exc}")
+            return
+        if not ok:
+            self.models_var.set(f"Ollama: {models}")
+            return
+        if not models:
+            self.models_var.set("هیچ مدلی در حافظه نیست — RAM/VRAM آزاد است")
+            return
+        parts = [f"{m['name']} ({m['size'] // (1024 ** 2)} MB، {m['processor']})"
+                 for m in models]
+        self.models_var.set("در حافظه: " + " | ".join(parts))
+
     # -------------------------------------------------------------- actions
     def on_start(self):
         """Verify Ollama and the model first, then start the bot."""
@@ -323,6 +350,7 @@ class Panel:
             self._append_log(f"[panel] {start_msg}")
             if not started:
                 messagebox.showerror("Cannot start", start_msg)
+            self._refresh_models_label()
 
         self._run_bg(work, done, f"checking '{model}' ...")
 
@@ -365,6 +393,7 @@ class Panel:
                 messagebox.showinfo("Unload model", msg)
             else:
                 messagebox.showerror("Unload model", msg)
+            self._refresh_models_label()
 
         self._run_bg(work, done, f"unloading '{model}' ...")
 
@@ -377,6 +406,7 @@ class Panel:
                              "use 'Unload model' to free RAM/VRAM")
         else:
             messagebox.showerror("Cannot stop", msg)
+        self._refresh_models_label()
         self._refresh_state()
 
     def on_save(self):
@@ -439,6 +469,7 @@ class Panel:
                 messagebox.showinfo("Saved", "تنظیمات ذخیره شد.\n\n" + "\n".join(lines))
             else:
                 messagebox.showerror("Model change failed", f"{error}\n\n" + "\n".join(lines))
+            self._refresh_models_label()
 
         self._run_bg(work, done, "applying settings ...")
 

@@ -50,6 +50,7 @@ class ActivityWindow:
         self.paused = False
         self.counts = {"total": 0, "errors": 0}
         self.events = []
+        self._partial = ""
 
         root.title("فعالیت ابزارها و فایل‌ها")
         root.geometry("1180x620+120+80")
@@ -80,6 +81,8 @@ class ActivityWindow:
         self.pause_btn.pack(side="left", padx=(0, 6))
         ttk.Button(toolbar, text="پاک‌کردن نمایش", width=14,
                    command=self.clear_view).pack(side="left", padx=(0, 6))
+        ttk.Button(toolbar, text="بازخوانی از ابتدا", width=16,
+                   command=self.reload_from_start).pack(side="left", padx=(0, 6))
         ttk.Button(toolbar, text="بازکردن پوشهٔ لاگ", width=18,
                    command=self.open_log_folder).pack(side="left", padx=(0, 12))
 
@@ -126,6 +129,7 @@ class ActivityWindow:
             size = LOG_FILE.stat().st_size
             if size < self.position:      # file truncated or rotated
                 self.position = 0
+                self._partial = ""
             if size == self.position:
                 return
             with open(LOG_FILE, "r", encoding="utf-8", errors="replace") as handle:
@@ -135,10 +139,26 @@ class ActivityWindow:
         except OSError as exc:
             self.status_var.set(f"خواندن لاگ ناموفق بود: {exc}")
             return
-        for line in chunk.splitlines():
+        # A half-written line (writer still busy) is kept for the next pass
+        # instead of being thrown away.
+        chunk = self._partial + chunk
+        lines = chunk.split("\n")
+        self._partial = lines.pop() if lines else ""
+        for line in lines:
             event = parse_line(line)
             if event is not None:
                 self.add_event(event)
+
+    def reload_from_start(self):
+        """Re-read the whole file (useful if the window was opened late)."""
+        self.position = 0
+        self._partial = ""
+        self.events = []
+        self.counts = {"total": 0, "errors": 0}
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        self._read_new_lines()
+        self.update_status()
 
     def add_event(self, event: dict):
         self.events.append(event)
@@ -202,6 +222,11 @@ class ActivityWindow:
 
     def update_status(self):
         paused = "  ⏸ متوقف" if self.paused else ""
+        if self.counts["total"] == 0:
+            self.status_var.set(
+                "هنوز رویدادی ثبت نشده — به‌محض اینکه مدل ابزاری را صدا بزند "
+                f"اینجا می‌آید (فایل: {LOG_FILE.name}){paused}")
+            return
         self.status_var.set(
             f"{self.counts['total']} رویداد | {self.counts['errors']} خطا | "
             f"{len(self.tree.get_children())} ردیف نمایش‌داده‌شده{paused}")

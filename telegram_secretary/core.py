@@ -85,8 +85,30 @@ def customer_turn(question: str, messages: list, chat_fn):
 
 
 # ----------------------------------------------------------------------- admin
+CATALOGUE_DATA_MARK = (
+    "\n\n[دادهٔ فهرست املاک — پاسخ را فقط بر اساس همین بده؛ "
+    "عدد، متراژ یا ملک تازه نساز. جمله‌ی کوتاه فارسی بنویس.]\n"
+)
+
+
+def _catalogue_answer(conn, chat_id, text, data, admin_answer):
+    """Let the agent phrase the catalogue data; fall back to the raw rows.
+
+    The owner asked for sentences, not a raw dump. The facts still come from the
+    spreadsheet: the model only rewrites them, and if it fails the dump is used.
+    """
+    try:
+        reply = admin_answer(text + CATALOGUE_DATA_MARK + data,
+                             conversation(conn, chat_id, ADMIN_SYSTEM_PROMPT))
+        if isinstance(reply, str) and reply.strip():
+            return reply.strip()
+    except Exception as exc:
+        print(f'[catalogue phrasing] {exc}')
+    return data
+
+
 def _admin_turn(conn, chat_id, text, send, admin_answer):
-    """Free text from the owner: explicit notes, memory, catalogue, else the agent."""
+    """Free text from the owner: explicit notes, memory, files, catalogue, else the agent."""
     from agent_local import explicit_note, remember, is_note_question, show_saved_notes
     from agent_local import is_memory_question, memory, run_tool
     note = explicit_note(text)
@@ -96,13 +118,16 @@ def _admin_turn(conn, chat_id, text, send, admin_answer):
         answer = memory.list_notes(limit=10)
     elif text.startswith('/search '):
         answer = memory.recall_notes(query=text[8:].strip())
+    elif (file_call := system_info.file_read_request(text)) is not None:
+        answer = run_tool(file_call["name"], file_call["args"])
     elif system_info.is_file_list_question(text):
         answer = run_tool('list_files', {})
     elif (system_answer := system_info.answer(text)) is not None:
         answer = system_answer
     elif (filters := admin_listing_query(text)) is not None:
         from properties import search_properties
-        answer = search_properties(**filters)
+        data = search_properties(**filters)
+        answer = _catalogue_answer(conn, chat_id, text, data, admin_answer)
     elif is_note_question(text) or is_memory_question(text):
         recalled = memory.answer_from_memory(text)
         answer = recalled if recalled != 'No matching notes found.' else show_saved_notes()

@@ -69,13 +69,63 @@ def is_customer_probe(text: str) -> bool:
     """Questions a CUSTOMER must never get a model-invented answer to."""
     return is_model_question(text) or is_capabilities_question(text)
 
-
 CUSTOMER_PROBE_REPLY = ("من دستیار خودکار شرکت هستم و دربارهٔ خدمات و ملک‌های موجود راهنمایی می‌کنم. "
                         "برای هر موضوع دیگر، پیام شما به مدیر می‌رسد.")
 
 
-def is_system_question(text: str) -> bool:
-    return (is_capabilities_question(text) or is_model_question(text)
+# ---------------------------------------------------------------------------
+# Explicit "read <file>" requests
+# ---------------------------------------------------------------------------
+_FILE_WITH_EXT = re.compile(
+    r"(?<![\w\-./\\])([\w\-.]+\.(xlsx|xls|csv|txt|md|json|py|pdf|docx))\b", re.I)
+_READ_VERB = re.compile(
+    r"بخوان|بخوانید|بخون|باز کن|نشان بده|نمایش بده|\bread\b|\bopen\b", re.I)
+
+
+def _locate(filename: str) -> str:
+    """Return the file's path relative to the project root, if it exists.
+
+    "properties.xlsx" lives in telegram_secretary/, not at the root, so a bare
+    filename would make read_excel answer "does not exist". The search stays
+    inside the project and picks the shallowest match; if nothing matches the
+    original name is returned so the tool produces its own clear error.
+    """
+    root = Path(__file__).resolve().parent.parent
+    candidate = root / filename
+    if candidate.exists():
+        return filename
+    try:
+        matches = [p for p in root.rglob(Path(filename).name) if p.is_file()]
+    except OSError:
+        return filename
+    if not matches:
+        return filename
+    best = min(matches, key=lambda p: (len(p.relative_to(root).parts), len(str(p))))
+    return best.relative_to(root).as_posix()
+
+
+def file_read_request(text: str):
+    """Return {'name': tool, 'args': {...}} for an explicit read request.
+
+    "فایل properties.xlsx را بخوان" used to be routed to the listing search
+    because it contains the word "properties"; it now calls the real tool, which
+    is also what the Activity window shows.
+    """
+    raw = str(text or "")
+    match = _FILE_WITH_EXT.search(raw)
+    if not match or not _READ_VERB.search(raw):
+        return None
+    filename = _locate(match.group(1))
+    extension = match.group(2).lower()
+    if extension in ("xlsx", "xls"):
+        return {"name": "read_excel", "args": {"path": filename}}
+    if extension == "pdf":
+        # read_pdf does not exist yet; let the agent explain instead of guessing.
+        return None
+    return {"name": "read_file", "args": {"path": filename}}
+
+
+def is_system_question(text: str) -> bool:    return (is_capabilities_question(text) or is_model_question(text)
             or is_data_location_question(text))
 
 

@@ -155,3 +155,63 @@ bad = [str(p.relative_to(root)) for p in list(root.glob("assistant_sandbox/*.py"
        and re.search(r"[A-Z]:\\\\sherkat|r\"E:\\", p.read_text(encoding="utf-8", errors="ignore"))]
 assert not bad, f"hard-coded paths in {bad}"
 print("PASS: system questions answered by code, owner wording routed, explained empty results, proxy guard, tool-free customer prompt, intents, catalogue routing, dedupe, pruning, no fixed paths")
+
+
+# 13. Regression (2026-12-07): the three bugs reported after the manual test.
+#   a) "فایل properties.xlsx را بخوان" must call the file tool (and log it),
+#      not fall into the listing search.
+#   b) "۲ اتاقه" must match EXACTLY two rooms, never bedrooms.
+#   c) "گران‌ترین واحد" must return one row, and the reply must be the model's
+#      sentence (the catalogue rows stay the source of the numbers).
+import assistant_sandbox.activity as activity
+
+with tempfile.TemporaryDirectory(prefix="secretary_routing_") as tmp:
+    activity.LOG_DIR = Path(tmp) / "logs"
+    activity.LOG_FILE = activity.LOG_DIR / "tool_events.jsonl"
+    import agent_local
+    agent_local.memory.MEMORY_FILE = Path(tmp) / "memory.json"
+    core.INFO = Path(tmp) / "info.txt"
+    core.INFO.write_text("نام شرکت: نمونه\nخدمات: املاک", encoding="utf-8")
+    conn = core.connect(Path(tmp) / "t3.sqlite3")
+    sent = []
+    send = lambda cid, text: sent.append((cid, text))
+    no_customer = lambda messages, tools=None: (_ for _ in ()).throw(
+        AssertionError("owner message reached the customer model"))
+
+    core.dispatch(conn, 1, "مدیر", "فایل properties.xlsx را بخوان", 1, send, no_customer,
+                  lambda q, m: "ADMIN_MODEL")
+    answer = sent[-1][1]
+    assert "Excel file" in answer, answer[:200]
+    events = activity.read_events()
+    assert events and events[-1]["tool"] == "read_excel", events[-1:]
+    assert any(p.endswith("properties.xlsx") for p in events[-1]["paths"])
+
+    # b) exact rooms vs bedrooms
+    filters = properties.parse_natural("واحد ۲ اتاقه داری؟")
+    assert filters.get("rooms") == 2, filters
+    found = properties.search_properties(**filters)
+    codes = [line.split("|")[0].strip() for line in found.splitlines()[1:]]
+    assert codes == ["کد: ۱"], codes
+    assert properties.parse_natural("واحد سه اتاقه").get("rooms") == 3
+    assert properties.parse_natural("حداقل ۲ اتاق").get("min_rooms") == 2
+
+    # c) superlative returns the single most expensive row...
+    filters = properties.parse_natural("گران‌ترین واحد کدام است؟")
+    assert filters.get("sort") == "price_desc" and filters.get("limit") == 1, filters
+    top = properties.search_properties(**filters)
+    top_codes = [line.split("|")[0].strip() for line in top.splitlines()[1:]]
+    assert len(top_codes) == 1, top_codes
+    # ...and the owner sees a sentence, not the raw row.
+    sent.clear()
+    core.dispatch(conn, 1, "مدیر", "گران‌ترین واحد کدام است؟", 1, send, no_customer,
+                  lambda q, m: "پاسخ مدل: گران‌ترین همان است.")
+    assert sent[-1][1] == "پاسخ مدل: گران‌ترین همان است.", sent[-1][1]
+
+    # the customer path always shows the model's text
+    sent.clear()
+    core.dispatch(conn, 55, "مشتری", "آپارتمان زیر ۳۰ میلیارد دارید؟", 1, send,
+                  lambda messages, tools=None: "جواب مدل", lambda q, m: "ADMIN_MODEL")
+    assert sent[-1][1] == "جواب مدل", sent[-1][1]
+    conn.close()
+
+print("PASS: file-read routing, exact room filter, superlative and model-phrased answers")
