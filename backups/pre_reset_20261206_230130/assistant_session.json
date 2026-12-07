@@ -1,0 +1,64 @@
+[
+  {
+    "role": "system",
+    "content": "You are a local assistant for files in E:\\sherkat. Use tools to check files; do not invent file contents. Use read_excel for Excel, and search_files/read_file for text. Memory tools: remember(note, topic, source, tags) saves a durable fact; recall_notes(query) searches saved facts; list_notes shows recent ones. Call recall_notes when the user asks about something remembered earlier. Save with remember only when the user asks you to remember something. IMPORTANT: when the user names a file, always call a tool for THAT file before answering, even if a previous answer in this conversation mentioned a different file. Earlier assistant messages may be wrong; never copy facts from them without re-checking. Answer in English. Do not guess a sheet name; either omit it or use one returned by the tool. If the user asks about a fact, figure or decision WITHOUT naming a file, call recall_notes first and answer from memory; do not invent a file name and do not call read_excel for a file the user did not mention."
+  },
+  {
+    "role": "user",
+    "content": "How many rows does example2.xlsx have and what is the grand total?"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "function": {
+          "name": "read_excel",
+          "arguments": {
+            "path": "example2.xlsx",
+            "sheet": "",
+            "max_rows": 100
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "tool_name": "read_excel",
+    "content": "Excel file: example2.xlsx\nSheets (use these exact names): Sheet\n\nSheet: Sheet\nRows: 8, Columns: 4\nHeader: none detected (first row is data). Columns are labelled by inferred role.\nColumns: name, unit_price, quantity, line_total\nThis sheet looks like an invoice/price list: name, unit_price, quantity, line_total.\nSample rows (8 of 8):\n                 name unit_price quantity line_total\n             خاک چاپی      15000        1      15000\n   خاک سانسوریا متوسط      15000        1      15000\n           خاک کاکتوس      15000       10     150000\n          خاک شمعدانی      15000        0          0\n            خاک بنسای      15000        0          0\nخاک فله ای پنج کیلویی      25000        0          0\n خاک فله ای ده کیلویی      50000        0          0\n           خاک آزالیا      15000        1      15000\nNumeric columns (sum | min | max):\n  unit_price: sum=165000 | min=15000 | max=50000\n  quantity: sum=13 | min=0 | max=10\n  line_total: sum=195000 | min=0 | max=150000\nGrand total (line_total column): 195000\nZero-quantity items (4): خاک شمعدانی, خاک بنسای, خاک فله ای پنج کیلویی, خاک فله ای ده کیلویی"
+  },
+  {
+    "role": "assistant",
+    "content": "The file `example2.xlsx` has **8 rows** of data.\n\nThe grand total for the line_total column is **195000**."
+  },
+  {
+    "role": "user",
+    "content": "How many rows does example2.xlsx have and what is the grand total?"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "function": {
+          "name": "read_excel",
+          "arguments": {
+            "max_rows": 100,
+            "path": "example2.xlsx",
+            "sheet": ""
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "tool_name": "read_excel",
+    "content": "Excel file: example2.xlsx\nSheets (use these exact names): Sheet\n\nSheet: Sheet\nRows: 8, Columns: 4\nHeader: none detected (first row is data). Columns are labelled by inferred role.\nColumns: name, unit_price, quantity, line_total\nThis sheet looks like an invoice/price list: name, unit_price, quantity, line_total.\nSample rows (8 of 8):\n                 name unit_price quantity line_total\n             خاک چاپی      15000        1      15000\n   خاک سانسوریا متوسط      15000        1      15000\n           خاک کاکتوس      15000       10     150000\n          خاک شمعدانی      15000        0          0\n            خاک بنسای      15000        0          0\nخاک فله ای پنج کیلویی      25000        0          0\n خاک فله ای ده کیلویی      50000        0          0\n           خاک آزالیا      15000        1      15000\nNumeric columns (sum | min | max):\n  unit_price: sum=165000 | min=15000 | max=50000\n  quantity: sum=13 | min=0 | max=10\n  line_total: sum=195000 | min=0 | max=150000\nGrand total (line_total column): 195000\nZero-quantity items (4): خاک شمعدانی, خاک بنسای, خاک فله ای پنج کیلویی, خاک فله ای ده کیلویی"
+  },
+  {
+    "role": "assistant",
+    "content": "The file `example2.xlsx` has **8 rows** of data.\n\nThe grand total for the line_total column is **195000**."
+  }
+]

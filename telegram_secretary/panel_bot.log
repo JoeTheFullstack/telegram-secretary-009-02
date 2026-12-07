@@ -1,0 +1,116 @@
+Traceback (most recent call last):
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 127, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 63, in main
+    token, admin, env_model = settings()
+                              ~~~~~~~~^^
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 28, in settings
+    raise RuntimeError('config.env پیدا نشد؛ config.example.env را کپی و تکمیل کنید.')
+RuntimeError: config.env پیدا نشد؛ config.example.env را کپی و تکمیل کنید.
+Traceback (most recent call last):
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 127, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 63, in main
+    token, admin, env_model = settings()
+                              ~~~~~~~~^^
+  File "C:\Users\NooraGP\Downloads\sherkat2_portable_fixed-4\sherkat2\telegram_secretary\bot.py", line 28, in settings
+    raise RuntimeError('config.env پیدا نشد؛ config.example.env را کپی و تکمیل کنید.')
+RuntimeError: config.env پیدا نشد؛ config.example.env را کپی و تکمیل کنید.
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+[tool] list_files {'subdirectory': 'models', 'path': 'company-data', 'folder': 'files'}
+[tool] list_files {'subdirectory': 'company-data', 'path': 'files', 'folder': 'models'}
+[tool] list_files {'subdirectory': 'company-data', 'path': 'files', 'folder': 'models'}
+[tool] list_files {'subdirectory': 'company-data', 'path': 'files'}
+[tool] search_files {'query': 'unit'}
+[tool] read_excel {'path': 'example.xlsx', 'sheet': 'Sheet', 'max_rows': 10}
+[tool] search_files {'query': 'apartment'}
+[tool] list_files {'subdirectory': 'assistant_sandbox', 'path': 'files', 'folder': 'models'}
+[tool] search_files {'query': 'فروش'}
+[tool] read_file {'path': 'test_properties.py', 'start_line': 40, 'max_lines': 60}
+[tool] list_files {'subdirectory': 'assistant_sandbox', 'path': '.', 'folder': '.'}
+[tool] read_file {'path': 'assistant_sandbox/assistant.py', 'start_line': 360, 'max_lines': 40}
+[tool] search_files {'query': 'فروش'}
+[tool] read_file {'path': 'test_properties.py', 'start_line': 40, 'max_lines': 60}
+[tool] list_files {'subdirectory': 'telegram_secretary', 'path': '.', 'folder': '.'}
+[tool] read_file {'path': 'telegram_secretary/properties.py', 'start_line': 160, 'max_lines': 35}
+[polling] <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)>
+[polling] <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)>
+[polling] <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)>
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+[tool] recall_notes {'query': 'customer inbox', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'customer management', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'inbox', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'customer reply', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'takeover', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'auto', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'reply', 'max_results': 5, 'tag': 'inbox'}
+[tool] recall_notes {'query': 'list', 'max_results': 5, 'tag': 'inbox'}
+[tool] read_excel {'path': 'example.xlsx', 'sheet': '', 'max_rows': 10}
+[tool] read_excel {'path': 'example2.xlsx', 'sheet': '', 'max_rows': 10}
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=qwen2.5:1.5b | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=qwen2.5:1.5b | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=hermes-gpu8k:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=hermes-gpu8k:latest | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=qwen2.5:1.5b | admin=118500537
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=hermes-gpu8k:latest | admin=118500537
+[admin error] Model call failed for 'hermes-gpu8k:latest': prediction aborted, token repeat limit reached (status code: 500)
+[admin error] Model call failed for 'hermes-gpu8k:latest': prediction aborted, token repeat limit reached (status code: 500)
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=hermes-gpu8k:latest | admin=118500537
+[catalogue phrasing] Model call failed for 'hermes-gpu8k:latest': prediction aborted, token repeat limit reached (status code: 500)
+agent profile: _env (ctx=8192, keep_alive=5m)
+Connected to @aisecreterybot | model=q35-ng20:latest | admin=118500537
+Traceback (most recent call last):
+  File "E:\sherkat2_portable_fixed-4 ChatGPT+claude patch\sherkat2\telegram_secretary\bot.py", line 129, in <module>
+    main()
+    ~~~~^^
+  File "E:\sherkat2_portable_fixed-4 ChatGPT+claude patch\sherkat2\telegram_secretary\bot.py", line 96, in main
+    updates = api(token, 'getUpdates', {'offset': offset or 0, 'timeout': 25, 'allowed_updates': '["message"]'}, timeout=35)
+  File "E:\sherkat2_portable_fixed-4 ChatGPT+claude patch\sherkat2\telegram_secretary\bot.py", line 45, in api
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 489, in open
+    response = self._open(req, data)
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 466, in _call_chain
+    result = func(*args)
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 1383, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        context=self._context)
+                        ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\urllib\request.py", line 1339, in do_open
+    r = h.getresponse()
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\http\client.py", line 1490, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\http\client.py", line 350, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\NooraGP\AppData\Local\Python\pythoncore-3.15-64\Lib\http\client.py", line 314, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+                             " response")
+http.client.RemoteDisconnected: Remote end closed connection without response
